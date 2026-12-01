@@ -21,6 +21,27 @@ dotnet publish src/Clotch.App -c Release -r win-x64 --self-contained -p:PublishS
 dotnet publish src/Clotch.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o artifacts/publish-fd
 ```
 
+### Installer
+
+Prebuilt installers are attached to each [GitHub release](https://github.com/AndreCat08/clotch/releases):
+
+| File | Contents |
+|---|---|
+| `Clotch-<version>-setup-x64.exe` | Self-contained, no .NET needed |
+| `Clotch-<version>-setup-x64-fd.exe` | Framework-dependent, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (setup warns if it is missing) |
+
+The installer is per-user and needs no admin rights. It installs to `%LOCALAPPDATA%\Programs\Clotch`, adds a Start menu shortcut, and optionally a desktop shortcut and autostart. Both flavors share one install, so installing one replaces the other. Setup closes a running Clotch first. Uninstall (Settings → Apps) removes the app and the autostart value, and keeps settings and logs.
+
+Silent install: `Clotch-<version>-setup-x64.exe /VERYSILENT /TASKS=autostart`.
+
+To build both installers (requires Inno Setup 6, `winget install JRSoftware.InnoSetup`):
+
+```sh
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-installer.ps1   # runs tests, publishes, writes artifacts/installer
+```
+
+The version comes from `Version` in `Directory.Build.props`.
+
 `EnableCompressionInSingleFile` is intentionally not used. It shrinks the exe to ~75 MB, but RAM usage rises from ~49 MB to ~170 MB.
 
 Only one instance runs at a time. If `Clotch.exe` is launched again, the running instance shows its notch.
@@ -75,6 +96,8 @@ src/Clotch.App    WPF: tray (WinForms NotifyIcon), NotchWindow, view model
 src/Clotch.Diag   clotch-diag: JSON dump of what Clotch sees (tokens redacted)
 tests/Clotch.Tests  xUnit
 tools/make_icon.py  icon generator (Python stdlib)
+tools/build-installer.ps1  publishes both flavors and builds the Inno Setup installers
+installer/Clotch.iss  Inno Setup script
 ```
 
 ## Verification
