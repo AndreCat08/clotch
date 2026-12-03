@@ -76,9 +76,51 @@ public partial class NotchWindow : Window
         Root.MouseLeftButtonUp += OnRootUp;
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(NotchViewModel.IsExpanded)) OnExpandedChanged();
+            if (e.PropertyName == nameof(NotchViewModel.IsExpanded)) { OnExpandedChanged(); UpdateIdleOpacity(); }
             else if (e.PropertyName == nameof(NotchViewModel.GaugeStyle)) OnGaugeStyleChanged();
         };
+
+        Root.MouseEnter += (_, _) => UpdateIdleOpacity();
+        Root.MouseLeave += (_, _) => UpdateIdleOpacity();
+        Root.LostMouseCapture += (_, _) => UpdateIdleOpacity();
+        IsVisibleChanged += (_, _) => { if (IsVisible) Reveal(); };
+        _revealTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(RevealMs) };
+        _revealTimer.Tick += (_, _) => { _revealTimer.Stop(); UpdateIdleOpacity(); };
+    }
+
+    // ── idle dimming ──────────────────────────────────────────
+    //
+    // The notch is never activated, so "focused" means the user is working with it: details open or a mouse
+    // button held on it (which covers dragging). Otherwise, and when the cursor is not over it, the panel fades to IdleOpacity.
+    // It stays fully opaque for a moment after being shown so it can be found (e.g. after the tray toggle).
+
+    private const double IdleOpacity = 0.2;
+    private const double FadeInMs = 120;
+    private const double FadeOutMs = 400;
+    private const double RevealMs = 2000;
+
+    private readonly DispatcherTimer _revealTimer;
+
+    private bool IsInUse => ViewModel.IsExpanded || Root.IsMouseOver || Root.IsMouseCaptured || _revealTimer.IsEnabled;
+
+    private void Reveal()
+    {
+        _revealTimer.Stop();
+        _revealTimer.Start();
+        UpdateIdleOpacity();
+    }
+
+    private void UpdateIdleOpacity()
+    {
+        var target = IsInUse ? 1.0 : IdleOpacity;
+        if (!SystemParameters.ClientAreaAnimation || !IsVisible)
+        {
+            Root.BeginAnimation(OpacityProperty, null);
+            Root.Opacity = target;
+            return;
+        }
+        var ms = target > Root.Opacity ? FadeInMs : FadeOutMs;
+        Root.BeginAnimation(OpacityProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(ms)), HandoffBehavior.SnapshotAndReplace);
     }
 
     /// <summary>Uses the saved anchor if it lies on a connected monitor, else top-centre of the primary monitor.</summary>
@@ -487,6 +529,7 @@ public partial class NotchWindow : Window
             _pressedOnHeader = false;
         }
         OnDropped();
+        UpdateIdleOpacity(); // DragMove's modal loop may swallow MouseLeave
     }
 
     /// <summary>Docks to the edge under the cursor and persists the clamped anchor.</summary>
