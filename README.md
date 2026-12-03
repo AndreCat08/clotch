@@ -50,6 +50,7 @@ Only one instance runs at a time. If `Clotch.exe` is launched again, the running
 
 | Action | Result |
 |---|---|
+| Leave the notch alone | It fades to 20% opacity while the cursor is not over it and the details are closed. Hovering, opening the details or dragging brings it back to full opacity. It stays fully visible for 2 seconds after it appears |
 | Click the notch row | Expand / collapse details with a short animation (instant when Windows animation effects are turned off). Near the bottom of the screen the details open **upward**, so the notch row stays where you put it |
 | Drag the notch | Move it. The position is clamped to the screen and saved |
 | Drop the notch at the top edge | Docks it to the top (flat top, rounded bottom corners) |
